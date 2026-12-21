@@ -61,6 +61,61 @@ describe("Test function execution", function () {
         });
     });
 
+    it("should reject the promise when test function throws a non-Error value", function (done) {
+      const testFunction = function () {
+        throw "failed";
+      };
+      const result = new Test(testFunction, []).run();
+      result.then(
+        function () { },
+        function (reason) {
+          expect(reason.exception).to.equal("failed");
+          expect(reason.duration).to.be.a("number");
+          done();
+        });
+    });
+
+    it("should reject the promise when test function throws undefined", function (done) {
+      const testFunction = function () {
+        throw undefined;
+      };
+      const result = new Test(testFunction, []).run();
+      result.then(
+        function () { },
+        function (reason) {
+          expect(reason.exception).to.be.an.instanceof(Error);
+          expect(reason.exception.message).to.equal("Undefined error thrown");
+          done();
+        });
+    });
+
+    it("should reject the promise when returned promise rejects with a non-Error value", function (done) {
+      const testFunction = function () {
+        return Promise.reject("failed");
+      };
+      const result = new Test(testFunction, [], 100).run();
+      result.then(
+        function () { },
+        function (reason) {
+          expect(reason.exception).to.equal("failed");
+          done();
+        });
+    });
+
+    it("should reject the promise when returned promise rejects without a reason", function (done) {
+      const testFunction = function () {
+        return Promise.reject();
+      };
+      const result = new Test(testFunction, [], 100).run();
+      result.then(
+        function () { },
+        function (reason) {
+          expect(reason.exception).to.be.an.instanceof(Error);
+          expect(reason.exception.message).to.equal("Undefined error thrown");
+          done();
+        });
+    });
+
     it("should reject the promise when if test function times out", function (done) {
       const asyncFn = function (gaugeDone) {
         return gaugeDone;

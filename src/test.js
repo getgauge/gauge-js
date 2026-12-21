@@ -58,6 +58,16 @@ const chopStackTrace = function (stack, pattern) {
   return absoluteToRelativePath(stack).join("\n");
 };
 
+const toFailure = function (e, pattern) {
+  if (!e) {
+    return new Error("Undefined error thrown");
+  }
+  if (typeof e.stack === "string") {
+    e.stack = chopStackTrace(e.stack.split("\n"), pattern);
+  }
+  return e;
+};
+
 const runFn = function () {
   const self = this;
   try {
@@ -69,15 +79,13 @@ const runFn = function () {
       res.then(function () {
         done.call(self);
       }).catch(function (e) {
-        e.stack = e.stack && chopStackTrace(e.stack.split("\n"), /at Test.runFn/);
-        done.apply(self, [e ? e : new Error("Undefined error thrown")]);
+        done.apply(self, [toFailure(e, /at Test.runFn/)]);
       });
       return;
     }
     done.call(self);
   } catch (e) {
-    e.stack = e.stack && chopStackTrace(e.stack.split("\n"), /at Test.runFn/);
-    done.apply(self, [e ? e : new Error("Undefined error thrown")]);
+    done.apply(self, [toFailure(e, /at Test.runFn/)]);
   }
 };
 
@@ -90,8 +98,7 @@ const runFnAsync = function () {
   try {
     self.fn.apply({}, self.params);
   } catch (e) {
-    e.stack = e.stack && chopStackTrace(e.stack.split("\n"), /at Test.runFnAsync/);
-    done.apply(self, [e ? e : new Error("Undefined error thrown")]);
+    done.apply(self, [toFailure(e, /at Test.runFnAsync/)]);
   }
 };
 
